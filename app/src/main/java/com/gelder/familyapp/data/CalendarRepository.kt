@@ -26,6 +26,7 @@ data class CalendarEvent(
     val start: LocalTime?, // null = all day
     val end: LocalTime?,
     val location: String?,
+    val description: String? = null,
 )
 
 /** The family calendar everyone shares. Loaded from Firestore; id is null until someone picks one. */
@@ -84,10 +85,11 @@ class CalendarRepository(familyId: String = ShoppingRepository.FAMILY_ID) {
 
     suspend fun addEvent(
         token: String, calendarId: String, title: String, date: LocalDate,
-        start: LocalTime?, end: LocalTime?, location: String?,
+        start: LocalTime?, end: LocalTime?, location: String?, description: String? = null,
     ) {
         val body = JSONObject().put("summary", title)
         if (!location.isNullOrBlank()) body.put("location", location)
+        if (!description.isNullOrBlank()) body.put("description", description)
         if (start == null) {
             body.put("start", JSONObject().put("date", date.toString()))
             body.put("end", JSONObject().put("date", date.plusDays(1).toString()))
@@ -99,6 +101,34 @@ class CalendarRepository(familyId: String = ShoppingRepository.FAMILY_ID) {
         request(token, "POST", "$BASE/calendars/${enc(calendarId)}/events", body)
     }
 
+    /**
+     * Change an existing event. Only the fields we send are touched, so anything else on the event
+     * (guests, reminders, links) is left alone. For a repeating event this edits just that one occurrence.
+     */
+    suspend fun updateEvent(
+        token: String, calendarId: String, eventId: String, title: String, date: LocalDate,
+        start: LocalTime?, end: LocalTime?, location: String?, description: String?,
+    ) {
+        val body = JSONObject()
+            .put("summary", title)
+            // Empty text clears the field in Google Calendar.
+            .put("location", location ?: "")
+            .put("description", description ?: "")
+        if (start == null) {
+            body.put("start", JSONObject().put("date", date.toString()).put("dateTime", JSONObject.NULL))
+            body.put("end", JSONObject().put("date", date.plusDays(1).toString()).put("dateTime", JSONObject.NULL))
+        } else {
+            val endTime = end ?: start.plusHours(1)
+            body.put("start", JSONObject()
+                .put("dateTime", ZonedDateTime.of(date, start, zone).toOffsetDateTime().format(RFC3339))
+                .put("timeZone", zone.id).put("date", JSONObject.NULL))
+            body.put("end", JSONObject()
+                .put("dateTime", ZonedDateTime.of(date, endTime, zone).toOffsetDateTime().format(RFC3339))
+                .put("timeZone", zone.id).put("date", JSONObject.NULL))
+        }
+        request(token, "PATCH", "$BASE/calendars/${enc(calendarId)}/events/${enc(eventId)}", body)
+    }
+
     suspend fun deleteEvent(token: String, calendarId: String, eventId: String) {
         request(token, "DELETE", "$BASE/calendars/${enc(calendarId)}/events/${enc(eventId)}")
     }
@@ -108,13 +138,14 @@ class CalendarRepository(familyId: String = ShoppingRepository.FAMILY_ID) {
         val end = o.optJSONObject("end")
         val title = o.optString("summary").ifBlank { "(No title)" }
         val location = o.optString("location").ifBlank { null }
+        val description = o.optString("description").ifBlank { null }
         return if (start.has("dateTime")) {
             val s = OffsetDateTime.parse(start.getString("dateTime")).atZoneSameInstant(zone)
             val e = end?.optString("dateTime")?.takeIf { it.isNotBlank() }
                 ?.let { OffsetDateTime.parse(it).atZoneSameInstant(zone) }
-            CalendarEvent(o.getString("id"), title, s.toLocalDate(), s.toLocalTime(), e?.toLocalTime(), location)
+            CalendarEvent(o.getString("id"), title, s.toLocalDate(), s.toLocalTime(), e?.toLocalTime(), location, description)
         } else {
-            CalendarEvent(o.getString("id"), title, LocalDate.parse(start.getString("date")), null, null, location)
+            CalendarEvent(o.getString("id"), title, LocalDate.parse(start.getString("date")), null, null, location, description)
         }
     }
 
@@ -122,7 +153,13 @@ class CalendarRepository(familyId: String = ShoppingRepository.FAMILY_ID) {
         withContext(Dispatchers.IO) {
             val conn = URL(url).openConnection() as HttpURLConnection
             try {
-                conn.requestMethod = method
+                // HttpURLConnection has no PATCH, so send POST with Google's method-override header.
+                if (method == "PATCH") {
+                    conn.requestMethod = "POST"
+                    conn.setRequestProperty("X-HTTP-Method-Override", "PATCH")
+                } else {
+                    conn.requestMethod = method
+                }
                 conn.setRequestProperty("Authorization", "Bearer $token")
                 conn.setRequestProperty("Accept", "application/json")
                 if (body != null) {

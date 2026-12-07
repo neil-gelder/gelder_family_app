@@ -211,23 +211,31 @@ fun AddSheet(
     calendarReady: Boolean,
     onDismiss: () -> Unit,
     onAddNote: (title: String, emoji: String, weekly: Boolean) -> Unit,
-    onAddEvent: (title: String, start: LocalTime?, end: LocalTime?, location: String?) -> Unit,
+    onSaveEvent: (title: String, date: LocalDate, start: LocalTime?, end: LocalTime?, location: String?, notes: String?) -> Unit,
+    /** When set, the sheet edits this appointment instead of adding a new item. */
+    editing: CalendarEvent? = null,
 ) {
-    var kind by remember { mutableStateOf(0) } // 0 note, 1 appointment
-    var title by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf(if (editing != null) 1 else 0) } // 0 note, 1 appointment
+    var title by remember { mutableStateOf(editing?.title ?: "") }
+    var eventDate by remember { mutableStateOf(editing?.date ?: day) }
+    var notes by remember { mutableStateOf(editing?.description ?: "") }
+    var pickingDate by remember { mutableStateOf(false) }
     var emoji by remember { mutableStateOf(NoteEmojis.first()) }
     var weekly by remember { mutableStateOf(false) }
-    var allDay by remember { mutableStateOf(false) }
-    var start by remember { mutableStateOf(LocalTime.of(9, 0)) }
-    var end by remember { mutableStateOf(LocalTime.of(10, 0)) }
-    var location by remember { mutableStateOf("") }
+    var allDay by remember { mutableStateOf(editing != null && editing.start == null) }
+    var start by remember { mutableStateOf(editing?.start ?: LocalTime.of(9, 0)) }
+    var end by remember { mutableStateOf(editing?.end ?: (editing?.start?.plusHours(1) ?: LocalTime.of(10, 0))) }
+    var location by remember { mutableStateOf(editing?.location ?: "") }
     var pickingTime by remember { mutableStateOf<Int?>(null) } // 0 start, 1 end
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Add for ${day.dayOfWeek.full()} ${day.dayOfMonth} ${day.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())}",
-                style = MaterialTheme.typography.titleLarge)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            Text(
+                if (editing != null) "Edit appointment"
+                else "Add for ${day.dayOfWeek.full()} ${day.dayOfMonth} ${day.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())}",
+                style = MaterialTheme.typography.titleLarge,
+            )
+            if (editing == null) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 listOf("Note to remember", "Appointment").forEachIndexed { i, label ->
                     SegmentedButton(selected = kind == i, onClick = { kind = i }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
                 }
@@ -257,6 +265,9 @@ fun AddSheet(
                 }
             } else {
                 if (!calendarReady) Muted("Connect the family Google Calendar first, from the Today tab.")
+                OutlinedButton(onClick = { pickingDate = true }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                    Text("${eventDate.dayOfWeek.full()} ${eventDate.dayOfMonth} ${eventDate.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())} ${eventDate.year}")
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("All day", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     Switch(checked = allDay, onCheckedChange = { allDay = it })
@@ -269,18 +280,35 @@ fun AddSheet(
                     value = location, onValueChange = { location = it }, label = { Text("Where (optional)") },
                     singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedTextField(
+                    value = notes, onValueChange = { notes = it }, label = { Text("Notes (optional)") },
+                    minLines = 2, maxLines = 5, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
+                )
             }
             Button(
                 onClick = {
                     if (kind == 0) onAddNote(title, emoji, weekly)
-                    else onAddEvent(title, if (allDay) null else start, if (allDay) null else end, location.ifBlank { null })
+                    else onSaveEvent(title, eventDate, if (allDay) null else start, if (allDay) null else end, location.ifBlank { null }, notes.ifBlank { null })
                     onDismiss()
                 },
                 enabled = title.isNotBlank() && (kind == 0 || calendarReady),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp),
-            ) { Text(if (kind == 0) "Add note" else "Add to family calendar", fontWeight = FontWeight.Bold) }
+            ) {
+                Text(
+                    when {
+                        editing != null -> "Save changes"
+                        kind == 0 -> "Add note"
+                        else -> "Add to family calendar"
+                    },
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
+    }
+
+    if (pickingDate) DatePickDialog(eventDate, confirmLabel = "Choose", onDismiss = { pickingDate = false }) {
+        eventDate = it; pickingDate = false
     }
 
     pickingTime?.let { which ->
@@ -309,14 +337,14 @@ fun TimePickDialog(initial: LocalTime, onDismiss: () -> Unit, onPick: (LocalTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DatePickDialog(initial: LocalDate, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+fun DatePickDialog(initial: LocalDate, onDismiss: () -> Unit, confirmLabel: String = "Move here", onPick: (LocalDate) -> Unit) {
     val state = rememberDatePickerState(initialSelectedDateMillis = initial.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(onClick = {
                 state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
-            }) { Text("Move here") }
+            }) { Text(confirmLabel) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     ) { DatePicker(state) }
@@ -360,7 +388,7 @@ fun NoteActionsSheet(
 }
 
 @Composable
-fun EventActionsDialog(event: CalendarEvent, onDismiss: () -> Unit, onDelete: () -> Unit) {
+fun EventActionsDialog(event: CalendarEvent, onDismiss: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(event.title) },
@@ -368,9 +396,15 @@ fun EventActionsDialog(event: CalendarEvent, onDismiss: () -> Unit, onDelete: ()
             Text(listOfNotNull(
                 event.start?.let { s -> "${s.format(timeFmt)}${event.end?.let { " to ${it.format(timeFmt)}" } ?: ""}" } ?: "All day",
                 event.location,
+                event.description,
             ).joinToString("\n"))
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = {
+            Row {
+                TextButton(onClick = onDismiss) { Text("Close") }
+                TextButton(onClick = { onEdit(); onDismiss() }) { Text("Edit", fontWeight = FontWeight.Bold) }
+            }
+        },
         dismissButton = { TextButton(onClick = { onDelete(); onDismiss() }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
     )
 }

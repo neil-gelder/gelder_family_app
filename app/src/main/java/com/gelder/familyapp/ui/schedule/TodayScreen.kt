@@ -64,6 +64,7 @@ fun TodayScreen(vm: ScheduleViewModel, onSignOut: () -> Unit) {
     var settings by remember { mutableStateOf(false) }
     var noteAction by remember { mutableStateOf<FamilyNote?>(null) }
     var eventAction by remember { mutableStateOf<CalendarEvent?>(null) }
+    var editingEvent by remember { mutableStateOf<CalendarEvent?>(null) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -117,7 +118,7 @@ fun TodayScreen(vm: ScheduleViewModel, onSignOut: () -> Unit) {
         calendarReady = calendarId != null,
         onDismiss = { adding = false },
         onAddNote = { t, e, w -> vm.addNote(t, e, day, w) },
-        onAddEvent = { t, s, e, l -> vm.addEvent(t, day, s, e, l) },
+        onSaveEvent = { t, d, s, e, l, n -> vm.addEvent(t, d, s, e, l, n) },
     )
     noteAction?.let { n ->
         NoteActionsSheet(
@@ -129,7 +130,15 @@ fun TodayScreen(vm: ScheduleViewModel, onSignOut: () -> Unit) {
         )
     }
     if (settings) SettingsSheet(vm, onDismiss = { settings = false }, onSignOut = onSignOut)
-    eventAction?.let { e -> EventActionsDialog(e, onDismiss = { eventAction = null }, onDelete = { vm.deleteEvent(e) }) }
+    eventAction?.let { e -> EventActionsDialog(e, onDismiss = { eventAction = null }, onEdit = { editingEvent = e }, onDelete = { vm.deleteEvent(e) }) }
+    editingEvent?.let { e ->
+        AddSheet(
+            day = e.date, calendarReady = calendarId != null, editing = e,
+            onDismiss = { editingEvent = null },
+            onAddNote = { _, _, _ -> },
+            onSaveEvent = { t, d, s, en, l, n -> vm.updateEvent(e, t, d, s, en, l, n) },
+        )
+    }
 }
 
 @Composable

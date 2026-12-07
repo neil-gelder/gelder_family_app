@@ -109,9 +109,17 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
         events.value = list.groupBy { it.date }
     }
 
-    fun addEvent(title: String, date: LocalDate, start: LocalTime?, end: LocalTime?, location: String?) = withToken { t ->
+    fun addEvent(title: String, date: LocalDate, start: LocalTime?, end: LocalTime?, location: String?, notes: String?) = withToken { t ->
         val id = calendarId.value ?: kotlin.error("Pick the family calendar first")
-        calendarRepo.addEvent(t, id, title, date, start, end, location)
+        calendarRepo.addEvent(t, id, title, date, start, end, location, notes)
+        refreshEvents()
+    }
+
+    fun updateEvent(
+        event: CalendarEvent, title: String, date: LocalDate, start: LocalTime?, end: LocalTime?, location: String?, notes: String?,
+    ) = withToken { t ->
+        val id = calendarId.value ?: kotlin.error("Pick the family calendar first")
+        calendarRepo.updateEvent(t, id, event.id, title, date, start, end, location, notes)
         refreshEvents()
     }
 
