@@ -21,7 +21,7 @@ GitHub builds the app in the cloud, and Firebase App Distribution sends each new
 5. Still on that page, click **google-services.json** to download it. Do this *after* steps 3 and 4, because the file includes the sign-in settings. Don't put it in the repo: it goes into the `GOOGLE_SERVICES_JSON` GitHub secret (section 4).
 6. **Build → Firestore Database → Create database**, production mode, region `europe-west2` (London).
 7. In Firestore **Rules**, paste `firestore.rules` from this repo, put the family's Gmail addresses in, and **Publish**. Edit the addresses only in the Firebase console, not in the public repo.
-8. **Release & Monitor → App Distribution → Get started**. Under **Testers & Groups**, create a group with the id `family` and add everyone's email.
+8. **Release & Monitor → App Distribution → Get started**. Under **Testers & Groups**, create a group (this project uses the group id `users`) and add everyone's email.
 
 ### 2. Google Calendar API
 1. https://console.cloud.google.com, then pick the same project.

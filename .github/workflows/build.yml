@@ -91,5 +91,5 @@ jobs:
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           npx --yes firebase-tools@latest appdistribution:distribute "gelders-${BUILD_NUMBER}.apk" \
             --app "$FIREBASE_APP_ID" \
-            --groups "family" \
+            --groups "users" \
             --release-notes "${NOTES:-New build}"
