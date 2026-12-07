@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gelder family crest: a hero-style shield with a big G. Original design. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- soft shadow -->
+    <path android:fillColor="#33000000"
+        android:pathData="M33,33 H77 Q81,33 81,37 V53 Q81,73 55,86 Q29,73 29,53 V37 Q29,33 33,33 Z" />
+    <!-- shield -->
+    <path android:fillColor="#FF6C5BC4"
+        android:pathData="M32,30 H76 Q80,30 80,34 V52 Q80,72 54,84 Q28,72 28,52 V34 Q28,30 32,30 Z" />
+    <!-- inner pastel border -->
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFD6BA" android:strokeWidth="2.5"
+        android:pathData="M35,34.5 H73 Q75.5,34.5 75.5,37 V52 Q75.5,68.5 54,79 Q32.5,68.5 32.5,52 V37 Q32.5,34.5 35,34.5 Z" />
+    <!-- big G -->
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="7"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M63.2,45.8 A13,13 0 1,0 67,55 H56" />
+    <!-- little star accent -->
+    <path android:fillColor="#FFFFF1B5"
+        android:pathData="M54,36.5 L55.2,39.3 L58.2,39.5 L55.9,41.4 L56.6,44.3 L54,42.7 L51.4,44.3 L52.1,41.4 L49.8,39.5 L52.8,39.3 Z" />
+</vector>

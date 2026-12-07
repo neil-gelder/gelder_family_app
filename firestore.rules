@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only these Google accounts can read or change family data.
+    // Add each family member's Gmail address here, then publish the rules.
+    function isFamily() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'REPLACE_WITH_NEIL@gmail.com',
+          'REPLACE_WITH_PARTNER@gmail.com'
+        ];
+    }
+
+    match /families/gelder/{document=**} {
+      allow read, write: if isFamily();
+    }
+    match /families/gelder {
+      allow read, write: if isFamily();
+    }
+  }
+}

@@ -1,0 +1,138 @@
+package com.gelder.familyapp.data
+
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+data class CalendarEvent(
+    val id: String,
+    val title: String,
+    val date: LocalDate,
+    val start: LocalTime?, // null = all day
+    val end: LocalTime?,
+    val location: String?,
+)
+
+data class CalendarInfo(val id: String, val name: String, val color: String?)
+
+class AuthExpiredException : Exception("Google Calendar access expired")
+
+/**
+ * Talks to the Google Calendar REST API with an OAuth access token.
+ * The shared family calendar's id is stored in Firestore so everyone uses the same one.
+ */
+class CalendarRepository(familyId: String = ShoppingRepository.FAMILY_ID) {
+    private val familyDoc = Firebase.firestore.collection("families").document(familyId)
+    private val zone = ZoneId.systemDefault()
+
+    fun observeCalendarId(): Flow<String?> = callbackFlow {
+        val reg = familyDoc.addSnapshotListener { snap, _ -> trySend(snap?.getString("calendarId")) }
+        awaitClose { reg.remove() }
+    }
+
+    suspend fun getCalendarId(): String? = familyDoc.get().await().getString("calendarId")
+
+    suspend fun setCalendarId(id: String) {
+        familyDoc.set(mapOf("calendarId" to id), SetOptions.merge()).await()
+    }
+
+    suspend fun listCalendars(token: String): List<CalendarInfo> {
+        val json = request(token, "GET", "$BASE/users/me/calendarList?minAccessRole=writer")
+        val items = json.optJSONArray("items") ?: return emptyList()
+        return (0 until items.length()).map { i ->
+            val o = items.getJSONObject(i)
+            CalendarInfo(o.getString("id"), o.optString("summaryOverride").ifBlank { o.optString("summary") },
+                o.optString("backgroundColor").ifBlank { null })
+        }
+    }
+
+    suspend fun events(token: String, calendarId: String, from: LocalDate, toExclusive: LocalDate): List<CalendarEvent> {
+        val url = "$BASE/calendars/${enc(calendarId)}/events" +
+            "?singleEvents=true&orderBy=startTime&maxResults=250" +
+            "&timeMin=${enc(from.atStartOfDay(zone).toOffsetDateTime().toString())}" +
+            "&timeMax=${enc(toExclusive.atStartOfDay(zone).toOffsetDateTime().toString())}"
+        val items = request(token, "GET", url).optJSONArray("items") ?: return emptyList()
+        return (0 until items.length()).mapNotNull { i -> parseEvent(items.getJSONObject(i)) }
+    }
+
+    suspend fun addEvent(
+        token: String, calendarId: String, title: String, date: LocalDate,
+        start: LocalTime?, end: LocalTime?, location: String?,
+    ) {
+        val body = JSONObject().put("summary", title)
+        if (!location.isNullOrBlank()) body.put("location", location)
+        if (start == null) {
+            body.put("start", JSONObject().put("date", date.toString()))
+            body.put("end", JSONObject().put("date", date.plusDays(1).toString()))
+        } else {
+            val endTime = end ?: start.plusHours(1)
+            body.put("start", JSONObject().put("dateTime", ZonedDateTime.of(date, start, zone).toOffsetDateTime().toString()).put("timeZone", zone.id))
+            body.put("end", JSONObject().put("dateTime", ZonedDateTime.of(date, endTime, zone).toOffsetDateTime().toString()).put("timeZone", zone.id))
+        }
+        request(token, "POST", "$BASE/calendars/${enc(calendarId)}/events", body)
+    }
+
+    suspend fun deleteEvent(token: String, calendarId: String, eventId: String) {
+        request(token, "DELETE", "$BASE/calendars/${enc(calendarId)}/events/${enc(eventId)}")
+    }
+
+    private fun parseEvent(o: JSONObject): CalendarEvent? {
+        val start = o.optJSONObject("start") ?: return null
+        val end = o.optJSONObject("end")
+        val title = o.optString("summary").ifBlank { "(No title)" }
+        val location = o.optString("location").ifBlank { null }
+        return if (start.has("dateTime")) {
+            val s = OffsetDateTime.parse(start.getString("dateTime")).atZoneSameInstant(zone)
+            val e = end?.optString("dateTime")?.takeIf { it.isNotBlank() }
+                ?.let { OffsetDateTime.parse(it).atZoneSameInstant(zone) }
+            CalendarEvent(o.getString("id"), title, s.toLocalDate(), s.toLocalTime(), e?.toLocalTime(), location)
+        } else {
+            CalendarEvent(o.getString("id"), title, LocalDate.parse(start.getString("date")), null, null, location)
+        }
+    }
+
+    private suspend fun request(token: String, method: String, url: String, body: JSONObject? = null): JSONObject =
+        withContext(Dispatchers.IO) {
+            val conn = URL(url).openConnection() as HttpURLConnection
+            try {
+                conn.requestMethod = method
+                conn.setRequestProperty("Authorization", "Bearer $token")
+                conn.setRequestProperty("Accept", "application/json")
+                if (body != null) {
+                    conn.doOutput = true
+                    conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    conn.outputStream.use { it.write(body.toString().toByteArray()) }
+                }
+                val code = conn.responseCode
+                if (code == 401) throw AuthExpiredException()
+                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                if (code !in 200..299) throw Exception("Google Calendar error $code: ${text.take(200)}")
+                if (text.isBlank()) JSONObject() else JSONObject(text)
+            } finally {
+                conn.disconnect()
+            }
+        }
+
+    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+
+    companion object {
+        private const val BASE = "https://www.googleapis.com/calendar/v3"
+        const val SCOPE = "https://www.googleapis.com/auth/calendar"
+    }
+}
