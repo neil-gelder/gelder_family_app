@@ -15,12 +15,13 @@ GitHub builds the app in the cloud, and Firebase App Distribution sends each new
 
 ### 1. Firebase project
 1. Go to https://console.firebase.google.com, choose **Add project**, name it `gelder-family-app`. Analytics can be off.
-2. Choose **Add app → Android**. Package name: `com.gelder.familyapp`. Under *Debug signing certificate SHA-1*, paste the SHA-1 from `private-signing/README-PRIVATE.txt`.
-3. Download `google-services.json`. Keep it handy for step 4. Don't add it to the repo.
-4. **Build → Authentication → Get started → Google → Enable → Save**.
-5. **Build → Firestore Database → Create database**, production mode, region `europe-west2` (London).
-6. In Firestore **Rules**, paste `firestore.rules` from this repo, put the family's Gmail addresses in, and **Publish**.
-7. **Release & Monitor → App Distribution → Get started**. Under **Testers & Groups**, create a group with the id `family` and add everyone's email.
+2. Click the **Android** icon to add an app. Package name: `com.gelder.familyapp`, nickname `Gelders`. Click **Register app**, then just click **Next / Continue** through the remaining steps. Skip the config-file and SDK steps, because the code already has them.
+3. **Build → Authentication → Get started → Sign-in method → Google → Enable → Save**.
+4. ⚙️ **Project settings → General → Your apps → Gelders → Add fingerprint**, and paste the SHA-1 from `private-signing/README-PRIVATE.txt`. Add the SHA-256 from the same file too.
+5. Still on that page, click **google-services.json** to download it. Do this *after* steps 3 and 4, because the file includes the sign-in settings. Don't put it in the repo: it goes into the `GOOGLE_SERVICES_JSON` GitHub secret (section 4).
+6. **Build → Firestore Database → Create database**, production mode, region `europe-west2` (London).
+7. In Firestore **Rules**, paste `firestore.rules` from this repo, put the family's Gmail addresses in, and **Publish**. Edit the addresses only in the Firebase console, not in the public repo.
+8. **Release & Monitor → App Distribution → Get started**. Under **Testers & Groups**, create a group with the id `family` and add everyone's email.
 
 ### 2. Google Calendar API
 1. https://console.cloud.google.com, then pick the same project.
