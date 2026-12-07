@@ -192,11 +192,11 @@ private fun Header(
                 IconButton(onClick = { onMenu(true) }) { Icon(Icons.Rounded.MoreVert, "More") }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenu(false) }) {
                     DropdownMenuItem(
-                        text = { Text(if (hideBought) "Show ticked items" else "Hide ticked items") },
+                        text = { Text(if (hideBought) "Show picked-up items" else "Hide picked-up items") },
                         onClick = { onToggleHide(); onMenu(false) },
                     )
                     DropdownMenuItem(text = { Text("Untick everything") }, onClick = { onResetTicks(); onMenu(false) })
-                    DropdownMenuItem(text = { Text("Remove ticked items") }, onClick = { onClearBought(); onMenu(false) })
+                    DropdownMenuItem(text = { Text("Remove picked-up items") }, onClick = { onClearBought(); onMenu(false) })
                     DropdownMenuItem(text = { Text("Sign out") }, onClick = { onSignOut(); onMenu(false) })
                 }
             }
@@ -298,7 +298,7 @@ private fun ItemRow(item: ShoppingItem, onToggle: () -> Unit, onDelete: () -> Un
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PastelCheck(checked = item.bought)
+            PastelCheck(checked = !item.bought)
             Spacer(Modifier.width(14.dp))
             Text(
                 item.name,
