@@ -152,7 +152,7 @@ private fun DayHero(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${day.dayOfWeek.full()} ${day.dayOfMonth} ${day.month.getDisplayName(TextStyle.LONG, Locale.getDefault())}",
+                "${day.dayOfWeek.full()} ${day.dayOfMonth} ${day.month.getDisplayName(TextStyle.FULL, Locale.getDefault())}",
                 Modifier.weight(1f), color = Ink.copy(alpha = 0.7f), style = MaterialTheme.typography.labelLarge,
             )
             IconButton(onClick = onRefresh) { Icon(Icons.Rounded.Refresh, "Refresh", tint = Ink) }

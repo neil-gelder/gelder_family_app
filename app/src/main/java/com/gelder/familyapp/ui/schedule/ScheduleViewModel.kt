@@ -118,7 +118,7 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
         if (next != null) safely { next(newToken) }
     }
 
-    private fun withToken(block: suspend (String) -> Unit) = safely {
+    private fun withToken(block: suspend (String) -> Unit): Unit = safely {
         val t = token ?: when (val r = CalendarAuth.authorize(getApplication())) {
             is CalendarAuth.Result.Token -> r.value.also { token = it }
             is CalendarAuth.Result.NeedsConsent -> {
@@ -135,7 +135,7 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun safely(block: suspend () -> Unit) {
+    private fun safely(block: suspend () -> Unit): Unit {
         viewModelScope.launch {
             loading.value = true
             try { block() } catch (e: Exception) { error.value = e.message } finally { loading.value = false }
