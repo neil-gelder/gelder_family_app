@@ -379,7 +379,7 @@ fun CalendarChooserDialog(vm: ScheduleViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 calendars.forEach { c ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { vm.chooseCalendar(c.id) }.padding(12.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { vm.chooseCalendar(c) }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(14.dp).clip(CircleShape).background(

@@ -9,6 +9,7 @@ import com.gelder.familyapp.data.AuthExpiredException
 import com.gelder.familyapp.data.CalendarEvent
 import com.gelder.familyapp.data.CalendarInfo
 import com.gelder.familyapp.data.CalendarRepository
+import com.gelder.familyapp.data.FamilyCalendarSetting
 import com.gelder.familyapp.data.FamilyNote
 import com.gelder.familyapp.data.NotesRepository
 import com.google.firebase.Firebase
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -37,8 +39,12 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
         .catch { error.value = it.message }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val calendarId: StateFlow<String?> = calendarRepo.observeCalendarId()
+    /** null while loading from Firestore. */
+    val familyCalendar: StateFlow<FamilyCalendarSetting?> = calendarRepo.observeFamilyCalendar()
         .catch { error.value = it.message }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val calendarId: StateFlow<String?> = familyCalendar.map { it?.id }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Events by day for the loaded range. */
@@ -81,7 +87,7 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
         calendars.value = calendarRepo.listCalendars(t)
     }
 
-    fun chooseCalendar(id: String) = safely { calendarRepo.setCalendarId(id); calendars.value = emptyList() }
+    fun chooseCalendar(c: CalendarInfo) = safely { calendarRepo.setCalendar(c.id, c.name, me); calendars.value = emptyList() }
 
     fun refreshEvents() = withToken { t ->
         val id = calendarId.value ?: return@withToken

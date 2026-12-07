@@ -20,7 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -62,6 +62,7 @@ fun TodayScreen(vm: ScheduleViewModel, onSignOut: () -> Unit) {
     val calendarId by vm.calendarId.collectAsState()
     val error by vm.error.collectAsState()
     var adding by remember { mutableStateOf(false) }
+    var settings by remember { mutableStateOf(false) }
     var noteAction by remember { mutableStateOf<FamilyNote?>(null) }
     var eventAction by remember { mutableStateOf<CalendarEvent?>(null) }
     val snackbar = remember { SnackbarHostState() }
@@ -94,7 +95,7 @@ fun TodayScreen(vm: ScheduleViewModel, onSignOut: () -> Unit) {
                     onNext = { vm.select(day.plusDays(1)) },
                     onToday = { vm.select(LocalDate.now()) },
                     onRefresh = vm::refreshEvents,
-                    onSignOut = onSignOut,
+                    onSettings = { settings = true },
                     summary = "${notes.count { it.occursOn(day) }} to remember · ${events[day].orEmpty().size} appointments",
                 )
             }
@@ -129,13 +130,14 @@ fun TodayScreen(vm: ScheduleViewModel, onSignOut: () -> Unit) {
             onDeleteAll = { vm.deleteNote(n) },
         )
     }
+    if (settings) SettingsSheet(vm, onDismiss = { settings = false }, onSignOut = onSignOut)
     eventAction?.let { e -> EventActionsDialog(e, onDismiss = { eventAction = null }, onDelete = { vm.deleteEvent(e) }) }
 }
 
 @Composable
 private fun DayHero(
     day: LocalDate, summary: String,
-    onPrev: () -> Unit, onNext: () -> Unit, onToday: () -> Unit, onRefresh: () -> Unit, onSignOut: () -> Unit,
+    onPrev: () -> Unit, onNext: () -> Unit, onToday: () -> Unit, onRefresh: () -> Unit, onSettings: () -> Unit,
 ) {
     val today = LocalDate.now()
     val label = when (day) {
@@ -154,7 +156,7 @@ private fun DayHero(
                 Modifier.weight(1f), color = Ink.copy(alpha = 0.7f), style = MaterialTheme.typography.labelLarge,
             )
             IconButton(onClick = onRefresh) { Icon(Icons.Rounded.Refresh, "Refresh", tint = Ink) }
-            IconButton(onClick = onSignOut) { Icon(Icons.AutoMirrored.Rounded.Logout, "Sign out", tint = Ink) }
+            IconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, "Settings", tint = Ink) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f).clickable(onClick = onToday), style = MaterialTheme.typography.headlineLarge, color = Ink)

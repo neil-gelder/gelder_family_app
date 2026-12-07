@@ -29,7 +29,7 @@ You need Android Studio and a Google account.
 4. Firebase already created the Android OAuth client from your SHA-1, so nothing else is needed.
 
 ### 3. The shared calendar
-Use an existing shared Google Calendar, or create one at calendar.google.com (**Other calendars → + → Create new calendar**, e.g. "Gelder Family"). Share it with each family member and give them *Make changes to events*. The first time someone taps **Connect** in the app, they choose that calendar, and everyone else uses the same one after that.
+Use an existing shared Google Calendar, or create one at calendar.google.com (**Other calendars → + → Create new calendar**, e.g. "Gelder Family"). Share it with each family member and give them *Make changes to events*. After the first sign-in, a welcome screen asks which calendar is the family's main one. It lists the calendars that the signed-in Google account can edit. The choice is saved for everyone, so other family members skip this step. You can change it any time from the ⚙️ Settings button on the Today screen.
 
 ### 4. Run it
 Open the folder in Android Studio, let Gradle sync, plug in a phone (with USB debugging on) and press **Run**. On first launch the shopping list fills with the starter items.

@@ -1,6 +1,9 @@
 package com.gelder.familyapp.auth
 
+import android.accounts.Account
 import android.content.Context
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import android.content.Intent
 import com.gelder.familyapp.data.CalendarRepository
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
@@ -16,10 +19,12 @@ object CalendarAuth {
         data class NeedsConsent(val pendingIntent: android.app.PendingIntent) : Result
     }
 
+    /** Uses the Google account the person signed in with, so the calendar matches their login. */
     suspend fun authorize(context: Context): Result {
-        val request = AuthorizationRequest.builder()
+        val builder = AuthorizationRequest.builder()
             .setRequestedScopes(listOf(Scope(CalendarRepository.SCOPE)))
-            .build()
+        Firebase.auth.currentUser?.email?.let { builder.setAccount(Account(it, "com.google")) }
+        val request = builder.build()
         val result: AuthorizationResult = Identity.getAuthorizationClient(context).authorize(request).await()
         return if (result.hasResolution()) Result.NeedsConsent(result.pendingIntent!!)
         else Result.Token(result.accessToken ?: error("No access token"))

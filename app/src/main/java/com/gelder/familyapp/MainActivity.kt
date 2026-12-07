@@ -41,6 +41,7 @@ import com.gelder.familyapp.ui.schedule.CalendarConsentHandler
 import com.gelder.familyapp.ui.schedule.CalendarScreen
 import com.gelder.familyapp.ui.schedule.ScheduleViewModel
 import com.gelder.familyapp.ui.schedule.TodayScreen
+import com.gelder.familyapp.ui.schedule.WelcomeSetupScreen
 import com.gelder.familyapp.ui.shopping.ShoppingScreen
 import com.gelder.familyapp.ui.theme.FamilyTheme
 import kotlinx.coroutines.launch
@@ -90,6 +91,18 @@ private fun HomeRoute(onSignOut: () -> Unit) {
     val schedule: ScheduleViewModel = viewModel()
     CalendarConsentHandler(schedule)
     CalendarChooserDialog(schedule)
+    val familyCalendar by schedule.familyCalendar.collectAsState()
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("gelders", android.content.Context.MODE_PRIVATE) }
+    var setupSkipped by remember { mutableStateOf(prefs.getBoolean("calendar_setup_skipped", false)) }
+    if (familyCalendar != null && familyCalendar?.id == null && !setupSkipped) {
+        // First run: nobody has picked the family calendar yet.
+        WelcomeSetupScreen(schedule, onSkip = {
+            prefs.edit().putBoolean("calendar_setup_skipped", true).apply()
+            setupSkipped = true
+        })
+        return
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {

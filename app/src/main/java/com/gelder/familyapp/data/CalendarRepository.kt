@@ -28,6 +28,9 @@ data class CalendarEvent(
     val location: String?,
 )
 
+/** The family calendar everyone shares. Loaded from Firestore; id is null until someone picks one. */
+data class FamilyCalendarSetting(val id: String?, val name: String?, val chosenBy: String?)
+
 data class CalendarInfo(val id: String, val name: String, val color: String?)
 
 class AuthExpiredException : Exception("Google Calendar access expired")
@@ -40,15 +43,18 @@ class CalendarRepository(familyId: String = ShoppingRepository.FAMILY_ID) {
     private val familyDoc = Firebase.firestore.collection("families").document(familyId)
     private val zone = ZoneId.systemDefault()
 
-    fun observeCalendarId(): Flow<String?> = callbackFlow {
-        val reg = familyDoc.addSnapshotListener { snap, _ -> trySend(snap?.getString("calendarId")) }
+    fun observeFamilyCalendar(): Flow<FamilyCalendarSetting> = callbackFlow {
+        val reg = familyDoc.addSnapshotListener { snap, err ->
+            if (err != null) { close(err); return@addSnapshotListener }
+            trySend(FamilyCalendarSetting(snap?.getString("calendarId"), snap?.getString("calendarName"), snap?.getString("calendarChosenBy")))
+        }
         awaitClose { reg.remove() }
     }
 
     suspend fun getCalendarId(): String? = familyDoc.get().await().getString("calendarId")
 
-    suspend fun setCalendarId(id: String) {
-        familyDoc.set(mapOf("calendarId" to id), SetOptions.merge()).await()
+    suspend fun setCalendar(id: String, name: String, chosenBy: String?) {
+        familyDoc.set(mapOf("calendarId" to id, "calendarName" to name, "calendarChosenBy" to chosenBy), SetOptions.merge()).await()
     }
 
     suspend fun listCalendars(token: String): List<CalendarInfo> {
