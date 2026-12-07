@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Custom duotone tab icon (Gelders). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M7,5H17A4,4 0 0 1 21,9V17A4,4 0 0 1 17,21H7A4,4 0 0 1 3,17V9A4,4 0 0 1 7,5Z" android:fillColor="#FF2A2636" android:strokeColor="#FFEDE7F6" android:strokeWidth="1.6" android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M7,5H17A4,4 0 0 1 21,9V10.2H3V9A4,4 0 0 1 7,5Z" android:fillColor="#FFB8A9F0" android:strokeColor="#FFEDE7F6" android:strokeWidth="1.6" android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M8,3V6.8M16,3V6.8" android:fillColor="#00000000" android:strokeColor="#FFEDE7F6" android:strokeWidth="1.6" android:strokeLineJoin="round" android:strokeLineCap="round" />
+    <path android:pathData="M12,18.4C9.6,16.8 8.9,15.7 8.9,14.7A1.75,1.75 0 0 1 12,13.7A1.75,1.75 0 0 1 15.1,14.7C15.1,15.7 14.4,16.8 12,18.4Z" android:fillColor="#FFFFC8DD" android:strokeColor="#FFEDE7F6" android:strokeWidth="1.3" android:strokeLineJoin="round" android:strokeLineCap="round" />
+</vector>

@@ -11,10 +11,6 @@ import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Today
-import androidx.compose.material.icons.rounded.ShoppingBasket
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -31,6 +27,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalContext
 import com.gelder.familyapp.auth.AuthRepository
 import com.gelder.familyapp.ui.auth.SignInScreen
@@ -99,12 +100,16 @@ private fun HomeRoute(onSignOut: () -> Unit) {
                         onClick = { tab = t },
                         icon = {
                             Icon(
-                                when (t) {
-                                    Tab.Today -> Icons.Rounded.Today
-                                    Tab.Calendar -> Icons.Rounded.CalendarMonth
-                                    Tab.Shopping -> Icons.Rounded.ShoppingBasket
-                                },
+                                painterResource(
+                                    when (t) {
+                                        Tab.Today -> R.drawable.tab_today
+                                        Tab.Calendar -> R.drawable.tab_calendar
+                                        Tab.Shopping -> R.drawable.tab_shopping
+                                    }
+                                ),
                                 contentDescription = null,
+                                tint = Color.Unspecified,
+                                modifier = Modifier.size(26.dp).alpha(if (tab == t) 1f else 0.6f),
                             )
                         },
                         label = { Text(t.label) },
