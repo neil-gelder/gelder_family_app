@@ -127,6 +127,8 @@ fun CalendarScreen(vm: ScheduleViewModel) {
                     events = events[selected].orEmpty(),
                     calendarReady = calendarId != null,
                     onConnectCalendar = vm::connectCalendar,
+                    connecting = vm.loading.collectAsState().value,
+                    status = vm.status.collectAsState().value,
                     onNoteClick = { noteAction = it },
                     onEventClick = { eventAction = it },
                 )

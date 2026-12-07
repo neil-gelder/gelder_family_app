@@ -60,18 +60,14 @@ fun TodayScreen(vm: ScheduleViewModel, onSignOut: () -> Unit) {
     val notes by vm.notes.collectAsState()
     val events by vm.events.collectAsState()
     val calendarId by vm.calendarId.collectAsState()
-    val error by vm.error.collectAsState()
     var adding by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     var noteAction by remember { mutableStateOf<FamilyNote?>(null) }
     var eventAction by remember { mutableStateOf<CalendarEvent?>(null) }
-    val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(error) { error?.let { snackbar.showSnackbar(it); vm.error.value = null } }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { adding = true },
@@ -107,6 +103,8 @@ fun TodayScreen(vm: ScheduleViewModel, onSignOut: () -> Unit) {
                     events = events[day].orEmpty(),
                     calendarReady = calendarId != null,
                     onConnectCalendar = vm::connectCalendar,
+                    connecting = vm.loading.collectAsState().value,
+                    status = vm.status.collectAsState().value,
                     onNoteClick = { noteAction = it },
                     onEventClick = { eventAction = it },
                 )

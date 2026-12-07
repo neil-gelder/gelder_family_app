@@ -103,8 +103,17 @@ private fun HomeRoute(onSignOut: () -> Unit) {
         })
         return
     }
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val scheduleError by schedule.error.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(scheduleError) {
+        scheduleError?.let {
+            snackbar.showSnackbar(it, withDismissAction = true, duration = androidx.compose.material3.SnackbarDuration.Indefinite)
+            schedule.error.value = null
+        }
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 Tab.entries.forEach { t ->

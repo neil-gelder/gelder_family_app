@@ -111,6 +111,8 @@ fun DayAgenda(
     events: List<CalendarEvent>,
     calendarReady: Boolean,
     onConnectCalendar: () -> Unit,
+    connecting: Boolean = false,
+    status: String? = null,
     onNoteClick: (FamilyNote) -> Unit,
     onEventClick: (CalendarEvent) -> Unit,
 ) {
@@ -130,7 +132,13 @@ fun DayAgenda(
                 Spacer(Modifier.height(4.dp))
                 Text("See and add the important stuff everyone shares.", color = Ink.copy(alpha = 0.7f))
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = onConnectCalendar, shape = RoundedCornerShape(14.dp)) { Text("Connect") }
+                Button(onClick = onConnectCalendar, enabled = !connecting, shape = RoundedCornerShape(14.dp)) {
+                    Text(if (connecting) "Connecting…" else "Connect")
+                }
+                if (status != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(status, color = Ink.copy(alpha = 0.8f), style = MaterialTheme.typography.labelLarge)
+                }
             }
         } else if (events.isEmpty()) {
             Muted("No appointments")

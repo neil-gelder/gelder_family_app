@@ -53,6 +53,8 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
     val consentNeeded = MutableStateFlow<PendingIntent?>(null)
     val calendarConnected = MutableStateFlow(false)
     val loading = MutableStateFlow(false)
+    /** Plain-English progress for the Connect card, so it never looks like nothing happened. */
+    val status = MutableStateFlow<String?>(null)
 
     private var token: String? = null
     private var pendingAfterConsent: (suspend (String) -> Unit)? = null
@@ -82,9 +84,19 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteNote(note: FamilyNote) = safely { notesRepo.delete(note) }
 
     // ---- Google Calendar ----
-    fun connectCalendar() = withToken { t ->
-        calendarConnected.value = true
-        calendars.value = calendarRepo.listCalendars(t)
+    fun connectCalendar() {
+        status.value = "Asking Google for calendar access…"
+        withToken { t ->
+            status.value = "Loading your calendars…"
+            val list = calendarRepo.listCalendars(t)
+            calendarConnected.value = true
+            calendars.value = list
+            status.value = if (list.isEmpty()) null else "Pick the family calendar from the list."
+            if (list.isEmpty()) {
+                error.value = "Google returned no calendars you can edit for ${Firebase.auth.currentUser?.email}. " +
+                    "Make sure that account owns or can edit the family calendar."
+            }
+        }
     }
 
     fun chooseCalendar(c: CalendarInfo) = safely { calendarRepo.setCalendar(c.id, c.name, me); calendars.value = emptyList() }
@@ -113,7 +125,11 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
         consentNeeded.value = null
         val next = pendingAfterConsent
         pendingAfterConsent = null
-        if (newToken == null) { error.value = "Google Calendar access wasn't granted"; return }
+        if (newToken == null) {
+            status.value = null
+            error.value = "Google Calendar access wasn't granted (the permission screen was closed or refused)."
+            return
+        }
         token = newToken
         if (next != null) safely { next(newToken) }
     }
@@ -138,7 +154,16 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
     private fun safely(block: suspend () -> Unit): Unit {
         viewModelScope.launch {
             loading.value = true
-            try { block() } catch (e: Exception) { error.value = e.message } finally { loading.value = false }
+            try {
+                block()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                status.value = null
+                error.value = "${e.javaClass.simpleName}: ${e.message ?: "no details"}"
+            } finally {
+                loading.value = false
+            }
         }
     }
 }
