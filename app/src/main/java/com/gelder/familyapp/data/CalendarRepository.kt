@@ -33,6 +33,12 @@ data class FamilyCalendarSetting(val id: String?, val name: String?, val chosenB
 
 data class CalendarInfo(val id: String, val name: String, val color: String?)
 
+/**
+ * Google needs full RFC 3339 times with seconds (2026-12-07T00:00:00Z).
+ * OffsetDateTime.toString() drops zero seconds ("...T00:00Z"), which Google rejects with a 400.
+ */
+private val RFC3339: java.time.format.DateTimeFormatter = java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME
+
 class AuthExpiredException : Exception("Google Calendar access expired")
 
 /**
@@ -70,8 +76,8 @@ class CalendarRepository(familyId: String = ShoppingRepository.FAMILY_ID) {
     suspend fun events(token: String, calendarId: String, from: LocalDate, toExclusive: LocalDate): List<CalendarEvent> {
         val url = "$BASE/calendars/${enc(calendarId)}/events" +
             "?singleEvents=true&orderBy=startTime&maxResults=250" +
-            "&timeMin=${enc(from.atStartOfDay(zone).toOffsetDateTime().toString())}" +
-            "&timeMax=${enc(toExclusive.atStartOfDay(zone).toOffsetDateTime().toString())}"
+            "&timeMin=${enc(from.atStartOfDay(zone).toOffsetDateTime().format(RFC3339))}" +
+            "&timeMax=${enc(toExclusive.atStartOfDay(zone).toOffsetDateTime().format(RFC3339))}"
         val items = request(token, "GET", url).optJSONArray("items") ?: return emptyList()
         return (0 until items.length()).mapNotNull { i -> parseEvent(items.getJSONObject(i)) }
     }
@@ -87,8 +93,8 @@ class CalendarRepository(familyId: String = ShoppingRepository.FAMILY_ID) {
             body.put("end", JSONObject().put("date", date.plusDays(1).toString()))
         } else {
             val endTime = end ?: start.plusHours(1)
-            body.put("start", JSONObject().put("dateTime", ZonedDateTime.of(date, start, zone).toOffsetDateTime().toString()).put("timeZone", zone.id))
-            body.put("end", JSONObject().put("dateTime", ZonedDateTime.of(date, endTime, zone).toOffsetDateTime().toString()).put("timeZone", zone.id))
+            body.put("start", JSONObject().put("dateTime", ZonedDateTime.of(date, start, zone).toOffsetDateTime().format(RFC3339)).put("timeZone", zone.id))
+            body.put("end", JSONObject().put("dateTime", ZonedDateTime.of(date, endTime, zone).toOffsetDateTime().format(RFC3339)).put("timeZone", zone.id))
         }
         request(token, "POST", "$BASE/calendars/${enc(calendarId)}/events", body)
     }
