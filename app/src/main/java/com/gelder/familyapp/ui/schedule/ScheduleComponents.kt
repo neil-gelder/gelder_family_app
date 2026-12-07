@@ -276,10 +276,7 @@ fun AddSheet(
                     OutlinedButton(onClick = { pickingTime = 0 }, Modifier.weight(1f)) { Text("Start ${start.format(timeFmt)}") }
                     OutlinedButton(onClick = { pickingTime = 1 }, Modifier.weight(1f)) { Text("End ${end.format(timeFmt)}") }
                 }
-                OutlinedTextField(
-                    value = location, onValueChange = { location = it }, label = { Text("Where (optional)") },
-                    singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
-                )
+                PlaceField(location) { location = it }
                 OutlinedTextField(
                     value = notes, onValueChange = { notes = it }, label = { Text("Notes (optional)") },
                     minLines = 2, maxLines = 5, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
@@ -393,11 +390,14 @@ fun EventActionsDialog(event: CalendarEvent, onDismiss: () -> Unit, onEdit: () -
         onDismissRequest = onDismiss,
         title = { Text(event.title) },
         text = {
-            Text(listOfNotNull(
-                event.start?.let { s -> "${s.format(timeFmt)}${event.end?.let { " to ${it.format(timeFmt)}" } ?: ""}" } ?: "All day",
-                event.location,
-                event.description,
-            ).joinToString("\n"))
+            Column {
+                Text(listOfNotNull(
+                    event.start?.let { s -> "${s.format(timeFmt)}${event.end?.let { " to ${it.format(timeFmt)}" } ?: ""}" } ?: "All day",
+                    event.location,
+                    event.description,
+                ).joinToString("\n"))
+                if (!event.location.isNullOrBlank()) DirectionsRow(event.location!!)
+            }
         },
         confirmButton = {
             Row {
