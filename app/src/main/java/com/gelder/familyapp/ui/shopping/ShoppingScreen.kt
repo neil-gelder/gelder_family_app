@@ -286,7 +286,7 @@ private fun ItemRow(item: ShoppingItem, onToggle: () -> Unit, onDelete: () -> Un
         },
     ) {
         val bg by animateColorAsState(
-            if (item.bought) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.85f), label = "bg",
+            if (!item.bought) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.85f), label = "bg",
         )
         Row(
             Modifier
@@ -304,8 +304,8 @@ private fun ItemRow(item: ShoppingItem, onToggle: () -> Unit, onDelete: () -> Un
                 item.name,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (item.bought) Ink.copy(alpha = 0.45f) else Ink,
-                textDecoration = if (item.bought) TextDecoration.LineThrough else null,
+                color = if (!item.bought) Ink.copy(alpha = 0.45f) else Ink,
+                textDecoration = if (!item.bought) TextDecoration.LineThrough else null,
             )
             item.addedBy?.let {
                 Text(it, style = MaterialTheme.typography.labelLarge, color = Ink.copy(alpha = 0.45f))
