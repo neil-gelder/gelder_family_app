@@ -86,7 +86,7 @@ fun ShoppingScreen(onSignOut: () -> Unit, vm: ShoppingViewModel = viewModel()) {
     val error by vm.error.collectAsState()
     var showAdd by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
-    val collapsed = remember { mutableStateMapOf<String, Boolean>() }
+    val expandedSections = remember { mutableStateMapOf<String, Boolean>() }
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(error) {
@@ -138,8 +138,8 @@ fun ShoppingScreen(onSignOut: () -> Unit, vm: ShoppingViewModel = viewModel()) {
                         items = visible,
                         done = sectionItems.count { it.bought },
                         total = sectionItems.size,
-                        expanded = collapsed[section.name] != true,
-                        onToggleExpanded = { collapsed[section.name] = collapsed[section.name] != true },
+                        expanded = expandedSections[section.name] == true,
+                        onToggleExpanded = { expandedSections[section.name] = expandedSections[section.name] != true },
                         onToggle = vm::toggle,
                         onDelete = vm::delete,
                     )
@@ -241,7 +241,10 @@ private fun SectionCard(
             Text(section.name, style = MaterialTheme.typography.titleLarge, color = Ink, modifier = Modifier.weight(1f))
             Text(
                 "$done/$total",
-                Modifier.background(Color.White.copy(alpha = 0.7f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                Modifier
+                    .background(Color.White.copy(alpha = 0.7f), CircleShape)
+                    .border(2.dp, if (done > 0) Color(0xFFE53935) else Color.Transparent, CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.labelLarge,
                 color = Ink,
             )
