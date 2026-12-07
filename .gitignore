@@ -5,3 +5,8 @@ local.properties
 *.iml
 .DS_Store
 app/google-services.json
+
+# Private signing key and passwords: never commit
+private-signing/
+*.jks
+*.keystore

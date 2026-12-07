@@ -1,0 +1,22 @@
+{
+  "_comment": "Placeholder used only to check the code compiles when the real google-services.json secret isn't set yet. A build made with this can't sign in.",
+  "project_info": {
+    "project_number": "000000000000",
+    "project_id": "gelders-placeholder",
+    "storage_bucket": "gelders-placeholder.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+        "android_client_info": { "package_name": "com.gelder.familyapp" }
+      },
+      "oauth_client": [
+        { "client_id": "placeholder.apps.googleusercontent.com", "client_type": 3 }
+      ],
+      "api_key": [ { "current_key": "AIzaPlaceholderPlaceholderPlaceholder00" } ],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}

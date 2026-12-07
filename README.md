@@ -9,30 +9,53 @@ An Android app for the Gelder family, built with Kotlin, Jetpack Compose and Fir
 * **Shopping**: one shared list, grouped into sections (Bakery, Dairy & Alternatives, and so on). Anyone can add or swipe-to-delete items and tick them off in the shop. Updates appear live on every phone. The menu can hide ticked items, untick everything or remove ticked items.
 * **7am summary**: every morning at 7am a notification lists what's on today.
 
-## One-time setup (about 20 minutes)
+## One-time setup (about 30 minutes, no Android Studio needed)
 
-You need Android Studio and a Google account.
+GitHub builds the app in the cloud, and Firebase App Distribution sends each new version to everyone's phone.
 
-### 1. Firebase (shared data and sign-in)
+### 1. Firebase project
 1. Go to https://console.firebase.google.com, choose **Add project**, name it `gelder-family-app`. Analytics can be off.
-2. Click **Add app → Android**. Package name: `com.gelder.familyapp`.
-3. Add your debug SHA-1. In Android Studio's terminal run `./gradlew signingReport` and copy the `SHA1` line for `debug`.
-4. Download `google-services.json` and put it in the `app/` folder. It is git-ignored on purpose.
-5. **Build → Authentication → Get started → Google**, then enable it and save.
-6. **Build → Firestore Database → Create database**, production mode, region `europe-west2` (London).
-7. In Firestore **Rules**, paste in `firestore.rules` from this repo, replace the example emails with the family's Gmail addresses, and **Publish**.
+2. Choose **Add app → Android**. Package name: `com.gelder.familyapp`. Under *Debug signing certificate SHA-1*, paste the SHA-1 from `private-signing/README-PRIVATE.txt`.
+3. Download `google-services.json`. Keep it handy for step 4. Don't add it to the repo.
+4. **Build → Authentication → Get started → Google → Enable → Save**.
+5. **Build → Firestore Database → Create database**, production mode, region `europe-west2` (London).
+6. In Firestore **Rules**, paste `firestore.rules` from this repo, put the family's Gmail addresses in, and **Publish**.
+7. **Release & Monitor → App Distribution → Get started**. Under **Testers & Groups**, create a group with the id `family` and add everyone's email.
 
 ### 2. Google Calendar API
-1. Open https://console.cloud.google.com and pick the same project Firebase created.
+1. https://console.cloud.google.com, then pick the same project.
 2. **APIs & Services → Library → Google Calendar API → Enable**.
-3. **APIs & Services → OAuth consent screen**: user type *External*, fill in the app name and your email. Under **Test users**, add every family member's Gmail.
-4. Firebase already created the Android OAuth client from your SHA-1, so nothing else is needed.
+3. **APIs & Services → OAuth consent screen**: *External*, app name "Gelders", your email. Add each family member as a **Test user**.
 
-### 3. The shared calendar
-Use an existing shared Google Calendar, or create one at calendar.google.com (**Other calendars → + → Create new calendar**, e.g. "Gelder Family"). Share it with each family member and give them *Make changes to events*. After the first sign-in, a welcome screen asks which calendar is the family's main one. It lists the calendars that the signed-in Google account can edit. The choice is saved for everyone, so other family members skip this step. You can change it any time from the ⚙️ Settings button on the Today screen.
+### 3. A key so GitHub can send builds to Firebase
+1. Google Cloud console → **IAM & Admin → Service accounts → Create service account**, name it `github-builds`.
+2. Give it the role **Firebase App Distribution Admin**.
+3. Open it → **Keys → Add key → JSON**. A file downloads.
 
-### 4. Run it
-Open the folder in Android Studio, let Gradle sync, plug in a phone (with USB debugging on) and press **Run**. On first launch the shopping list fills with the starter items.
+### 4. GitHub secrets
+Repo → **Settings → Secrets and variables → Actions → New repository secret**, then add:
+
+| Secret | Value |
+|---|---|
+| `GOOGLE_SERVICES_JSON` | whole contents of `google-services.json` |
+| `FIREBASE_APP_ID` | Firebase → Project settings → Your apps → *App ID* (starts `1:`) |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | whole contents of the key file from step 3 |
+| `SIGNING_KEYSTORE_BASE64` | contents of `private-signing/KEYSTORE_BASE64.txt` |
+| `SIGNING_STORE_PASSWORD` | from `private-signing/README-PRIVATE.txt` |
+| `SIGNING_KEY_ALIAS` | `gelders` |
+| `SIGNING_KEY_PASSWORD` | from `private-signing/README-PRIVATE.txt` |
+
+Back up the `private-signing/` folder somewhere safe. It is never pushed to GitHub, and if it's lost, updates can't install over the existing app.
+
+### 5. Build and install
+1. GitHub → **Actions → Build app → Run workflow**. It also runs on every push to `main`.
+2. Each family member gets an email from Firebase. On their Android phone they accept it, install **Firebase App Tester** when asked, then tap **Download** on Gelders. Android will ask to allow installs from App Tester once.
+3. New versions show up in App Tester with a notification. Tap **Update**.
+
+Each build's APK can also be downloaded from the run's page on the Actions tab.
+
+### The shared calendar
+Use an existing shared Google Calendar, or create one at calendar.google.com (**Other calendars → + → Create new calendar**). Share it with each family member and give them *Make changes to events*. After the first sign-in, a welcome screen asks which calendar is the family's main one. It lists the calendars the signed-in Google account can edit. The choice is saved for everyone, and you can change it later from ⚙️ Settings on the Today screen.
 
 ## Project layout
 * `data/`: Firestore repositories (shopping, notes), Google Calendar REST client, starter shopping list

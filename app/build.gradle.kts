@@ -12,8 +12,30 @@ android {
         applicationId = "com.gelder.familyapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        // CI sets BUILD_NUMBER so every build can install over the previous one.
+        val buildNumber = System.getenv("BUILD_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = buildNumber
+        versionName = "1.0.$buildNumber"
+    }
+
+    // Release signing: the key lives outside git (private-signing/ locally, GitHub secrets in CI).
+    val keystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
+        ?: rootProject.file("private-signing/gelders-release.jks").takeIf { it.exists() }?.path
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "gelders"
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
