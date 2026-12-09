@@ -41,17 +41,49 @@ object DailyDigest {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
-    /** Queue the next 7am run. Safe to call often: it keeps an existing schedule. */
-    fun schedule(context: Context, replace: Boolean = false) {
-        val now = LocalDateTime.now()
-        var next = now.toLocalDate().atTime(SEND_AT)
+    /** Set an exact 7am alarm (works through Doze). Safe to call often: it just replaces the same alarm. */
+    fun schedule(context: Context) {
+        val now = java.time.ZonedDateTime.now()
+        var next = now.toLocalDate().atTime(SEND_AT).atZone(now.zone)
         if (!next.isAfter(now)) next = next.plusDays(1)
-        val request = OneTimeWorkRequestBuilder<DailyDigestWorker>()
-            .setInitialDelay(Duration.between(now, next).toMillis(), TimeUnit.MILLISECONDS)
-            .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            WORK_NAME, if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP, request,
+        val am = context.getSystemService(android.app.AlarmManager::class.java)
+        val pi = PendingIntent.getBroadcast(
+            context, 7, Intent(context, DigestAlarmReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val at = next.toInstant().toEpochMilli()
+        try {
+            am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
+        } catch (_: SecurityException) {
+            am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
+        }
+        // Drop the old, drift-prone WorkManager schedule from earlier versions.
+        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+    }
+
+    fun runNow(context: Context) {
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "daily-digest-run", ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<DailyDigestWorker>()
+                .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_IF_QUOTA_EXCEEDED)
+                .build(),
+        )
+    }
+}
+
+/** Fires at 7am: queue tomorrow's alarm first, then send today's summary. */
+class DigestAlarmReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        DailyDigest.schedule(context)
+        DailyDigest.runNow(context)
+    }
+}
+
+/** Re-arm the alarm after a reboot, app update or time change. */
+class DigestBootReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        DailyDigest.createChannel(context)
+        DailyDigest.schedule(context)
     }
 }
 
@@ -60,10 +92,15 @@ class DailyDigestWorker(context: Context, params: WorkerParameters) : CoroutineW
         try {
             if (Firebase.auth.currentUser != null) send()
         } catch (_: Exception) {
-            // Still reschedule tomorrow even if today's summary failed.
         }
-        DailyDigest.schedule(applicationContext, replace = true)
         return Result.success()
+    }
+
+    override suspend fun getForegroundInfo(): androidx.work.ForegroundInfo {
+        val ctx = applicationContext
+        val n = NotificationCompat.Builder(ctx, DailyDigest.CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification).setContentTitle("Getting today's summary").build()
+        return androidx.work.ForegroundInfo(8, n)
     }
 
     private suspend fun send() {
