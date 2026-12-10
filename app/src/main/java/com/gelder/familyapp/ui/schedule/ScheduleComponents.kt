@@ -75,6 +75,7 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -204,6 +205,9 @@ fun EventCard(event: CalendarEvent, onClick: () -> Unit) {
 
 // ---------- Sheets and dialogs ----------
 
+private fun longDate(d: LocalDate) =
+    "${d.dayOfWeek.full()} ${d.dayOfMonth} ${d.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())} ${d.year}"
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddSheet(
@@ -211,15 +215,17 @@ fun AddSheet(
     calendarReady: Boolean,
     onDismiss: () -> Unit,
     onAddNote: (title: String, emoji: String, weekly: Boolean) -> Unit,
-    onSaveEvent: (title: String, date: LocalDate, start: LocalTime?, end: LocalTime?, location: String?, notes: String?) -> Unit,
+    onSaveEvent: (title: String, date: LocalDate, start: LocalTime?, end: LocalTime?, location: String?, notes: String?, lastDay: LocalDate) -> Unit,
     /** When set, the sheet edits this appointment instead of adding a new item. */
     editing: CalendarEvent? = null,
 ) {
     var kind by remember { mutableStateOf(if (editing != null) 1 else 0) } // 0 note, 1 appointment
     var title by remember { mutableStateOf(editing?.title ?: "") }
     var eventDate by remember { mutableStateOf(editing?.date ?: day) }
+    var lastDay by remember { mutableStateOf(editing?.endDate ?: editing?.date ?: day) }
     var notes by remember { mutableStateOf(editing?.description ?: "") }
     var pickingDate by remember { mutableStateOf(false) }
+    var pickingLastDay by remember { mutableStateOf(false) }
     var emoji by remember { mutableStateOf(NoteEmojis.first()) }
     var weekly by remember { mutableStateOf(false) }
     var allDay by remember { mutableStateOf(editing != null && editing.start == null) }
@@ -266,11 +272,15 @@ fun AddSheet(
             } else {
                 if (!calendarReady) Muted("Connect the family Google Calendar first, from the Today tab.")
                 OutlinedButton(onClick = { pickingDate = true }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-                    Text("${eventDate.dayOfWeek.full()} ${eventDate.dayOfMonth} ${eventDate.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())} ${eventDate.year}")
+                    Text((if (allDay) "From " else "") + longDate(eventDate))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("All day", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     Switch(checked = allDay, onCheckedChange = { allDay = it })
+                }
+                if (allDay) OutlinedButton(onClick = { pickingLastDay = true }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                    val days = ChronoUnit.DAYS.between(eventDate, lastDay) + 1
+                    Text("Until ${longDate(lastDay)}" + if (days > 1) "  ($days days)" else "  (just this day)")
                 }
                 if (!allDay) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = { pickingTime = 0 }, Modifier.weight(1f)) { Text("Start ${start.format(timeFmt)}") }
@@ -285,7 +295,10 @@ fun AddSheet(
             Button(
                 onClick = {
                     if (kind == 0) onAddNote(title, emoji, weekly)
-                    else onSaveEvent(title, eventDate, if (allDay) null else start, if (allDay) null else end, location.ifBlank { null }, notes.ifBlank { null })
+                    else onSaveEvent(
+                        title, eventDate, if (allDay) null else start, if (allDay) null else end,
+                        location.ifBlank { null }, notes.ifBlank { null }, if (allDay) lastDay else eventDate,
+                    )
                     onDismiss()
                 },
                 enabled = title.isNotBlank() && (kind == 0 || calendarReady),
@@ -305,7 +318,12 @@ fun AddSheet(
     }
 
     if (pickingDate) DatePickDialog(eventDate, confirmLabel = "Choose", onDismiss = { pickingDate = false }) {
+        // Keep the length of a multi-day event when its start moves.
+        lastDay = it.plusDays(ChronoUnit.DAYS.between(eventDate, lastDay).coerceAtLeast(0))
         eventDate = it; pickingDate = false
+    }
+    if (pickingLastDay) DatePickDialog(lastDay, confirmLabel = "Choose", onDismiss = { pickingLastDay = false }) {
+        lastDay = maxOf(it, eventDate); pickingLastDay = false
     }
 
     pickingTime?.let { which ->
@@ -392,7 +410,8 @@ fun EventActionsDialog(event: CalendarEvent, onDismiss: () -> Unit, onEdit: () -
         text = {
             Column {
                 Text(listOfNotNull(
-                    event.start?.let { s -> "${s.format(timeFmt)}${event.end?.let { " to ${it.format(timeFmt)}" } ?: ""}" } ?: "All day",
+                    event.start?.let { s -> "${s.format(timeFmt)}${event.end?.let { " to ${it.format(timeFmt)}" } ?: ""}" }
+                        ?: if (event.endDate.isAfter(event.date)) "All day, ${longDate(event.date)} to ${longDate(event.endDate)}" else "All day",
                     event.location,
                     event.description,
                 ).joinToString("\n"))

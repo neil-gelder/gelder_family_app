@@ -106,20 +106,26 @@ class ScheduleViewModel(app: Application) : AndroidViewModel(app) {
         calendarConnected.value = true
         val m = month.value
         val list = calendarRepo.events(t, id, m.atDay(1).minusDays(7), m.atEndOfMonth().plusDays(8))
-        events.value = list.groupBy { it.date }
+        // Multi-day all-day events appear on every day they cover.
+        events.value = list
+            .flatMap { e -> generateSequence(e.date) { it.plusDays(1) }.takeWhile { !it.isAfter(e.endDate) }.map { it to e } }
+            .groupBy({ it.first }, { it.second })
     }
 
-    fun addEvent(title: String, date: LocalDate, start: LocalTime?, end: LocalTime?, location: String?, notes: String?) = withToken { t ->
+    fun addEvent(
+        title: String, date: LocalDate, start: LocalTime?, end: LocalTime?, location: String?, notes: String?, lastDay: LocalDate = date,
+    ) = withToken { t ->
         val id = calendarId.value ?: kotlin.error("Pick the family calendar first")
-        calendarRepo.addEvent(t, id, title, date, start, end, location, notes)
+        calendarRepo.addEvent(t, id, title, date, start, end, location, notes, lastDay)
         refreshEvents()
     }
 
     fun updateEvent(
         event: CalendarEvent, title: String, date: LocalDate, start: LocalTime?, end: LocalTime?, location: String?, notes: String?,
+        lastDay: LocalDate = date,
     ) = withToken { t ->
         val id = calendarId.value ?: kotlin.error("Pick the family calendar first")
-        calendarRepo.updateEvent(t, id, event.id, title, date, start, end, location, notes)
+        calendarRepo.updateEvent(t, id, event.id, title, date, start, end, location, notes, lastDay)
         refreshEvents()
     }
 

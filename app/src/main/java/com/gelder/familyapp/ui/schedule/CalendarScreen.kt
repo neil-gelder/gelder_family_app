@@ -140,7 +140,7 @@ fun CalendarScreen(vm: ScheduleViewModel) {
     if (adding) AddSheet(
         day = selected, calendarReady = calendarId != null, onDismiss = { adding = false },
         onAddNote = { t, e, w -> vm.addNote(t, e, selected, w) },
-        onSaveEvent = { t, d, s, e, l, n -> vm.addEvent(t, d, s, e, l, n) },
+        onSaveEvent = { t, d, s, e, l, n, last -> vm.addEvent(t, d, s, e, l, n, last) },
     )
     noteAction?.let { n ->
         NoteActionsSheet(
@@ -157,7 +157,7 @@ fun CalendarScreen(vm: ScheduleViewModel) {
             day = e.date, calendarReady = calendarId != null, editing = e,
             onDismiss = { editingEvent = null },
             onAddNote = { _, _, _ -> },
-            onSaveEvent = { t, d, s, en, l, n -> vm.updateEvent(e, t, d, s, en, l, n) },
+            onSaveEvent = { t, d, s, en, l, n, last -> vm.updateEvent(e, t, d, s, en, l, n, last) },
         )
     }
 }

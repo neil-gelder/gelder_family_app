@@ -27,6 +27,8 @@ data class CalendarEvent(
     val end: LocalTime?,
     val location: String?,
     val description: String? = null,
+    /** Last day the event covers (inclusive). Same as [date] unless it's an all-day event spanning several days. */
+    val endDate: LocalDate = date,
 )
 
 /** The family calendar everyone shares. Loaded from Firestore; id is null until someone picks one. */
@@ -86,13 +88,15 @@ class CalendarRepository(familyId: String = ShoppingRepository.FAMILY_ID) {
     suspend fun addEvent(
         token: String, calendarId: String, title: String, date: LocalDate,
         start: LocalTime?, end: LocalTime?, location: String?, description: String? = null,
+        lastDay: LocalDate = date,
     ) {
         val body = JSONObject().put("summary", title)
         if (!location.isNullOrBlank()) body.put("location", location)
         if (!description.isNullOrBlank()) body.put("description", description)
         if (start == null) {
             body.put("start", JSONObject().put("date", date.toString()))
-            body.put("end", JSONObject().put("date", date.plusDays(1).toString()))
+            // Google's all-day end date is exclusive: the day after the last day.
+            body.put("end", JSONObject().put("date", maxOf(lastDay, date).plusDays(1).toString()))
         } else {
             val endTime = end ?: start.plusHours(1)
             body.put("start", JSONObject().put("dateTime", ZonedDateTime.of(date, start, zone).toOffsetDateTime().format(RFC3339)).put("timeZone", zone.id))
@@ -108,6 +112,7 @@ class CalendarRepository(familyId: String = ShoppingRepository.FAMILY_ID) {
     suspend fun updateEvent(
         token: String, calendarId: String, eventId: String, title: String, date: LocalDate,
         start: LocalTime?, end: LocalTime?, location: String?, description: String?,
+        lastDay: LocalDate = date,
     ) {
         val body = JSONObject()
             .put("summary", title)
@@ -116,7 +121,7 @@ class CalendarRepository(familyId: String = ShoppingRepository.FAMILY_ID) {
             .put("description", description ?: "")
         if (start == null) {
             body.put("start", JSONObject().put("date", date.toString()).put("dateTime", JSONObject.NULL))
-            body.put("end", JSONObject().put("date", date.plusDays(1).toString()).put("dateTime", JSONObject.NULL))
+            body.put("end", JSONObject().put("date", maxOf(lastDay, date).plusDays(1).toString()).put("dateTime", JSONObject.NULL))
         } else {
             val endTime = end ?: start.plusHours(1)
             body.put("start", JSONObject()
@@ -145,7 +150,11 @@ class CalendarRepository(familyId: String = ShoppingRepository.FAMILY_ID) {
                 ?.let { OffsetDateTime.parse(it).atZoneSameInstant(zone) }
             CalendarEvent(o.getString("id"), title, s.toLocalDate(), s.toLocalTime(), e?.toLocalTime(), location, description)
         } else {
-            CalendarEvent(o.getString("id"), title, LocalDate.parse(start.getString("date")), null, null, location, description)
+            val first = LocalDate.parse(start.getString("date"))
+            // End date is exclusive, so the last day is the one before it.
+            val last = end?.optString("date")?.takeIf { it.isNotBlank() }
+                ?.let { LocalDate.parse(it).minusDays(1) }?.takeIf { !it.isBefore(first) } ?: first
+            CalendarEvent(o.getString("id"), title, first, null, null, location, description, endDate = last)
         }
     }
 
