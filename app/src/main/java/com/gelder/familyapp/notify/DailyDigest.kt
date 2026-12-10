@@ -65,7 +65,7 @@ object DailyDigest {
         WorkManager.getInstance(context).enqueueUniqueWork(
             "daily-digest-run", ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<DailyDigestWorker>()
-                .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_IF_QUOTA_EXCEEDED)
+                .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .build(),
         )
     }
