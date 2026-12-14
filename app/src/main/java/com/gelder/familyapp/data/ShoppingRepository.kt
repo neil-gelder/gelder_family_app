@@ -51,7 +51,7 @@ class ShoppingRepository(familyId: String = FAMILY_ID) {
             mapOf(
                 "name" to name.trim(),
                 "section" to section,
-                "bought" to false,
+                "bought" to true, // new items start unticked (ticked = !bought)
                 "order" to System.currentTimeMillis(),
                 "addedBy" to addedBy,
                 "createdAt" to FieldValue.serverTimestamp(),

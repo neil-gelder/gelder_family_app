@@ -336,7 +336,7 @@ private fun AddItemSheet(onDismiss: () -> Unit, onAdd: (String, String) -> Unit)
     var name by remember { mutableStateOf("") }
     var section by remember { mutableStateOf(Sections.all.first().name) }
     val submit = {
-        if (name.isNotBlank()) { onAdd(name, section); name = "" }
+        if (name.isNotBlank()) { onAdd(name, section); name = ""; onDismiss() }
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
