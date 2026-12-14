@@ -17,7 +17,7 @@ object Sections {
     val all: List<Section> = listOf(
         Section("Bakery", "🥖", Peach),
         Section("Dairy & Alternatives", "🥛", Sky),
-        Section("Meat, "🍗", Coral),
+        Section("Meat", "🍗", Coral),
         Section("Fruit & Vegetables", "🥕", Sage),
         Section("Drinks", "🧃", Mint),
         Section("Pantry & Cooking", "🫙", Butter),
