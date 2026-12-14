@@ -25,7 +25,10 @@ class ShoppingViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
-        launchSafely { repo.seedIfEmpty() }
+        launchSafely {
+            repo.migrateRenamedSections()
+            repo.seedIfEmpty()
+        }
     }
 
     fun add(name: String, section: String) {

@@ -97,7 +97,24 @@ class ShoppingRepository(familyId: String = FAMILY_ID) {
         batch.commit().await()
     }
 
+    /**
+     * Move stored items from renamed sections to their current name. Safe to run on every
+     * start: once nothing matches the old name it is a no-op.
+     */
+    suspend fun migrateRenamedSections() {
+        RENAMED_SECTIONS.forEach { (old, new) ->
+            val stale = items.whereEqualTo("section", old).get().await()
+            if (stale.isEmpty) return@forEach
+            val batch = Firebase.firestore.batch()
+            stale.documents.forEach { batch.update(it.reference, "section", new) }
+            batch.commit().await()
+        }
+    }
+
     companion object {
         const val FAMILY_ID = "gelder"
+
+        /** Old section name -> current name. Add an entry whenever a section is renamed. */
+        private val RENAMED_SECTIONS = mapOf("Meat/Additional" to "Meat")
     }
 }
