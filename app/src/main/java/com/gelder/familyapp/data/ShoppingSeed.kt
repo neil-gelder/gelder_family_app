@@ -38,8 +38,8 @@ object ShoppingSeed {
             "Greek yogurt", "Butter", "Halloumi burger", "Cheese",
         ),
         "Meat" to listOf(
-            "Bacon", "Burgers", "250g mince", "Noodles", "Chicken", "Chicken breast",
-            "Chicken wings", "Chicken thighs", "Chips", "Pie", "Pie veggie",
+            "Bacon", "Burgers", "250g mince", "Chicken", "Chicken breast",
+            "Chicken wings", "Chicken thighs",
         ),
         "Fruit & Vegetables" to listOf(
             "Banana", "Strawberry", "Potatoes", "Little potatoes", "Cauliflower", "Leek",
