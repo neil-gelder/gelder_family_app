@@ -307,9 +307,6 @@ private fun ItemRow(item: ShoppingItem, onToggle: () -> Unit, onDelete: () -> Un
                 color = if (!item.bought) Ink.copy(alpha = 0.45f) else Ink,
                 textDecoration = if (!item.bought) TextDecoration.LineThrough else null,
             )
-            item.addedBy?.let {
-                Text(it, style = MaterialTheme.typography.labelLarge, color = Ink.copy(alpha = 0.45f))
-            }
         }
     }
 }
